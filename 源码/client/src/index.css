@@ -1,0 +1,287 @@
+@import '@lark-apaas/client-toolkit/lib/index.css';
+@import "tw-animate-css";
+@import "./tailwind-theme.css";
+@import "./typography.css";
+@import "./page-transition.css";
+
+@config "../../tailwind.config.ts";
+
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  body {
+    margin: 0;
+    background-color: #1a1a2e;
+    color: #ffffff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@layer utilities {
+  .wy-min-screen {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .wy-page-bottom {
+    padding-bottom: 2.5rem;
+    padding-bottom: calc(2.5rem + constant(safe-area-inset-bottom));
+    padding-bottom: calc(2.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .wy-page-bottom-wide {
+    padding-bottom: 3rem;
+    padding-bottom: calc(3rem + constant(safe-area-inset-bottom));
+    padding-bottom: calc(3rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .wy-input {
+    min-height: 44px;
+    font-size: 16px;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background-color: rgba(10, 16, 34, 0.65);
+    color: #ffffff;
+    padding: 0 0.875rem;
+  }
+
+  .wy-input::placeholder {
+    color: #7f8ea8;
+  }
+
+  .wy-input:focus-visible {
+    border-color: #7b4fb8;
+    box-shadow: 0 0 0 3px rgba(123, 79, 184, 0.28);
+    outline: none;
+  }
+}
+
+input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']):not([type='color']):not([type='hidden']),
+textarea,
+select {
+  font-size: 16px;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.rise {
+  animation: rise 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rise {
+    animation: none;
+  }
+}
+
+/* 连击闯关回档反馈（决策 97）：只做 4px 下沉 + 变灰 300ms，
+   不缩放、不闪烁、不铺全屏——沿用本轮定的动效基线 */
+@keyframes wy-combo-drop {
+  0% {
+    transform: translateY(0);
+    filter: grayscale(0);
+    opacity: 1;
+  }
+  35% {
+    transform: translateY(4px);
+    filter: grayscale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(0);
+    filter: grayscale(0);
+    opacity: 1;
+  }
+}
+
+.wy-combo-drop {
+  animation: wy-combo-drop 0.3s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wy-combo-drop {
+    animation: none;
+  }
+}
+
+/* ---- 义项配对棋盘（R6-3 / 方案 5.1，口径不接受实现时改） ----
+   左 1.4fr / 右 1fr / 中缝 26px 专供弧线通过；例句完整换行、绝不截断，
+   行高随内容自适应（min-height 44px）；320 / 360 / 375 三档都要能读。
+   颜色写在这里而不是散在 className 里，是因为这些状态两两组合（已连 + 判对
+   + 被揭示）靠 Tailwind 类名拼容易漏，集中一处才好对照样张。 */
+.wy-match-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.4fr 26px 1fr;
+  align-items: start;
+}
+
+.wy-match-col {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.wy-match-arcs {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  /* 盒子严格等于棋盘：不写 width/height 属性（写了会把测量值钉死），
+     也不用 SVG 的默认 300×150，这里显式撑满。没有 viewBox 时用户坐标就是 px，
+     和 getBoundingClientRect() 量出来的数同一尺度，不需要换算 */
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.wy-match-row {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 11px;
+  background-color: rgba(255, 255, 255, 0.05);
+  text-align: left;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease,
+    transform 0.1s ease;
+}
+
+.wy-match-row:active {
+  transform: scale(0.99);
+}
+
+.wy-match-row--sel {
+  border-color: #e3c07b;
+  background-color: rgba(227, 192, 123, 0.12);
+}
+
+.wy-match-row--linked {
+  border-color: rgba(227, 192, 123, 0.42);
+}
+
+.wy-match-row--hit {
+  border-color: rgba(79, 169, 122, 0.65);
+  background-color: rgba(79, 169, 122, 0.16);
+}
+
+.wy-match-row--miss {
+  border-color: rgba(224, 112, 95, 0.6);
+  background-color: rgba(224, 112, 95, 0.14);
+}
+
+.wy-match-sentence {
+  color: #edeaf6;
+  font-size: 13px;
+  line-height: 1.5;
+  letter-spacing: 0.01em;
+}
+
+.wy-match-source {
+  color: #b8c5d6;
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.wy-match-sense {
+  color: #dcd8ee;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+/* 被考实词：金色加粗 + 淡金底 + 3px 圆角，同句多次出现全部高亮（不存偏移） */
+.wy-match-hl {
+  border-radius: 3px;
+  background-color: rgba(227, 192, 123, 0.16);
+  padding: 0 1.5px;
+  color: #e3c07b;
+  font-weight: 600;
+}
+
+.wy-match-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: rgba(255, 255, 255, 0.22);
+}
+
+.wy-match-dot--left {
+  right: -3.5px;
+  top: calc(50% - 3.5px);
+}
+
+.wy-match-dot--right {
+  left: -3.5px;
+  top: calc(50% - 3.5px);
+}
+
+.wy-match-dot--pending {
+  background-color: #e3c07b;
+}
+
+.wy-match-dot--hit {
+  background-color: #4fa97a;
+}
+
+.wy-match-dot--miss {
+  background-color: #e0705f;
+}
+
+.wy-match-arc {
+  fill: none;
+  stroke: rgba(227, 192, 123, 0.9);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.wy-match-arc--hit {
+  stroke: rgba(79, 169, 122, 0.95);
+}
+
+.wy-match-arc--miss {
+  stroke: rgba(224, 112, 95, 0.95);
+  stroke-dasharray: 5 4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wy-match-row {
+    transition: none;
+  }
+
+  .wy-match-row:active {
+    transform: none;
+  }
+}

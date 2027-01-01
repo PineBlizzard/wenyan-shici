@@ -1,0 +1,345 @@
+/* 小文浮层动效（方案 4.2）：全部局部、≤240ms、无旋转、无闪屏 */
+
+.pet-root {
+  position: fixed;
+  z-index: 30; /* 低于任何遮罩/抽屉（它们 ≥40），遮罩一开宠物自然在下面 */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pet-breathe {
+  animation: pet-breathe 2.8s ease-in-out infinite;
+  transform-origin: 50% 92%;
+}
+
+@keyframes pet-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.02);
+  }
+}
+
+.pet-idle-tilt {
+  animation: pet-idle-tilt 300ms ease-out 1;
+}
+
+@keyframes pet-idle-tilt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+.pet-idle-hop {
+  animation: pet-idle-hop 300ms ease-out 1;
+}
+
+@keyframes pet-idle-hop {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(-6px);
+  }
+}
+
+.pet-idle-tail {
+  animation: pet-idle-tail 300ms ease-out 1;
+  transform-origin: 50% 90%;
+}
+
+@keyframes pet-idle-tail {
+  0%,
+  100% {
+    transform: skewX(0deg);
+  }
+  50% {
+    transform: skewX(3deg);
+  }
+}
+
+/* 被点击：120ms 回弹 */
+.pet-pop {
+  animation: pet-pop 120ms ease-out 1;
+}
+
+@keyframes pet-pop {
+  0% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 喂养：开心帧 ↔ 基础帧交替 300ms × 2（换帧由组件状态驱动，这里给一个轻微压缩感） */
+.pet-feed {
+  animation: pet-feed 300ms ease-in-out 2;
+}
+
+@keyframes pet-feed {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+/* 升级：淡入 + 上浮 4px 一次 */
+.pet-level {
+  animation: pet-level 240ms ease-out 1;
+}
+
+@keyframes pet-level {
+  0% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 答对蹦一下 */
+.pet-credit {
+  animation: pet-credit 180ms ease-out 1;
+}
+
+@keyframes pet-credit {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+/* +1 学分飘字：300ms 淡出，不位移布局（绝对定位在宠物上方） */
+.pet-float {
+  position: absolute;
+  top: -6px;
+  padding: 1px 6px;
+  border-radius: 9999px;
+  background: rgb(0 0 0 / 0.55);
+  color: #ffd873;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: pet-float 700ms ease-out 1 forwards;
+}
+
+@keyframes pet-float {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+
+/*
+ * 台词气泡（R8 发版②验收 BUG-3）：绝对定位脱离文档流。
+ * 原先是 flex 列里的一行，气泡比本体宽就把 .pet-root 撑宽、本体被 align-items:center 推左 → 每次出气泡都横跳
+ * （1280 宽 d3 −20px；375 宽 m0 首访 −52px）。改 absolute 后 .pet-root 宽度只由本体决定。
+ * 居中 / 贴边用独立的 translate 属性，不占 transform（@keyframes pet-bubble 还在用 transform: translateY）。
+ */
+.pet-bubble {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  /* 绝对定位 + 只锚一边时，shrink-to-fit 的可用宽度只剩本体宽（手机 64px → 气泡被挤成细长条）；
+     用 width: max-content 拿回自然宽度，再由 max-width: 168px 封顶换行 */
+  width: max-content;
+  max-width: 168px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: rgb(26 26 46 / 0.92);
+  border: 1px solid rgb(255 255 255 / 0.12);
+  color: rgb(255 255 255 / 0.92);
+  font-size: 11px;
+  line-height: 1.35;
+  text-align: center;
+  animation: pet-bubble 160ms ease-out 1;
+}
+
+/* 按栖位锚边：右侧栖位（d1 / d3 / m0 / quiet）右缘对齐本体，左侧栖位（d0 / d2 / m1）左缘对齐本体 —— 375 宽气泡也不出屏 */
+.pet-root[data-spot="d1"] .pet-bubble,
+.pet-root[data-spot="d3"] .pet-bubble,
+.pet-root[data-spot="m0"] .pet-bubble,
+.pet-root[data-spot="quiet"] .pet-bubble {
+  left: auto;
+  right: 0;
+  translate: 0 0;
+}
+
+.pet-root[data-spot="d0"] .pet-bubble,
+.pet-root[data-spot="d2"] .pet-bubble,
+.pet-root[data-spot="m1"] .pet-bubble {
+  left: 0;
+  right: auto;
+  translate: 0 0;
+}
+
+@keyframes pet-bubble {
+  0% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/*
+ * 点击面板（R8-04 / 决策 187）：原「260px 锚点浮卡」已改为底部抽屉（骨架照 WordSenseDrawer：
+ * fixed inset-0 z-40 + 遮罩 bg-black/60 + max-w-[520px] 圆角上滑，240ms 进出场写在 PetSheet.tsx 的
+ * Tailwind 类里，motion-reduce 直接关）。.pet-sheet 现在只是抽屉面板的作用域标记——
+ * 五形态图鉴的缩略图在它里面，文件末尾的 img 背景复位要管到它。
+ */
+
+/*
+ * 减少动效：只留点击 / 喂养 / 升级三种必须有反馈的。
+ * R8 发版②验收 BUG-2：本体的 <img> 同时挂 pet-breathe 与 pet-pop / pet-feed / pet-level，
+ * 原来一句 `.pet-breathe { animation: none !important }` 的简写会把同一元素的 animation-name 一起压成 none
+ * （后面只改 animation-duration 救不回来）→ reduce 下单击 / 喂食动画整条消失。
+ * 改法：待机类用 :not() 排除三个反馈动画；三个反馈动画在 reduce 下显式写完整 animation 简写 + !important。
+ */
+@media (prefers-reduced-motion: reduce) {
+  .pet-breathe:not(.pet-pop):not(.pet-feed):not(.pet-level),
+  .pet-idle-tilt,
+  .pet-idle-hop,
+  .pet-idle-tail,
+  .pet-credit,
+  .pet-float {
+    animation: none !important;
+  }
+  .pet-breathe.pet-pop {
+    animation: pet-pop 120ms ease-out 1 !important;
+  }
+  .pet-breathe.pet-feed {
+    animation: pet-feed 300ms ease-in-out 2 !important;
+  }
+  .pet-breathe.pet-level {
+    animation: pet-level 240ms ease-out 1 !important;
+  }
+  /* 拖拽松手的 180ms 吸附动画：减少动效下直接跳到栖位 */
+  .pet-root.is-snapping {
+    transition: none;
+  }
+}
+
+/*
+ * 底部安全带：手机档宠物 64px 贴底 12px，内容整体让出 80px，
+ * 这样宠物是「压在页脚留白上」而不是「骑在最后一行按钮上」。
+ * 桌面档（≥880px）宠物落在内容列外侧，不需要留白。
+ */
+@media (max-width: 879px) {
+  .pet-safe {
+    padding-bottom: 80px;
+  }
+}
+
+/*
+ * 滚动让位：宠物是 fixed 定位，滚动到中途必然压住视口底部那 64px 的内容，
+ * 所以滚动期间降到半透明并 pointer-events: none —— 手划过时点的是内容，不是宠物；
+ * 停 1.5s 自动恢复（见 PetCompanion 的 SCROLL_IDLE_MS）。
+ */
+.pet-root {
+  transition: opacity 200ms ease;
+}
+
+/*
+ * 拖拽松手吸附（R8-02 / 决策 185）：只有吸附那一小段挂 is-snapping（180ms），
+ * 跟手拖动期间不挂（有 transition 会拖慢手感）；减少动效下直接跳（见上面的 media 块）。
+ * 必须写在 .pet-root { transition: opacity 200ms ease; } 之后才压得住它。
+ */
+.pet-root.is-snapping {
+  transition:
+    left 180ms ease-out,
+    top 180ms ease-out,
+    opacity 200ms ease;
+}
+
+/*
+ * 桌宠本体（只 64/128px 这一块，不是容器、更不是整页）：
+ * - touch-action: none → 按住拖动不会变成页面滚动 / 下拉刷新；
+ * - user-select / touch-callout 关掉 → 长按不会弹出系统「保存图片 / 复制」菜单；
+ *   onContextMenu 也在组件里 preventDefault 了，双保险。
+ */
+.pet-body {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pet-body:focus-visible {
+  outline: 2px solid #e3c07b;
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.pet-root.is-drifting,
+.pet-root.is-drifting * {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/*
+ * 答题页探头（72px，1.2s）是纯视觉反馈：不接收点击，
+ * 所以它压到选项右缘也不会挡住作答（发版⑤裁定：不追求像素级 0 遮挡）。
+ */
+.pet-root[data-pet="quiet"] {
+  pointer-events: none;
+}
+
+/*
+ * R8 决策 225 补丁（2026-12-31 线上实测）：平台 Image 组件（c29a67d 平台提交工具把 <img>
+ * 自动改写成 Image 带进来的）渲染 <img> 时会无条件拼上 bg-linear-to-b from-gray-50/20
+ * to-gray-200/20 —— 在 72/96px 的 img 方框上铺出一条浅灰渐变底板，透明 WebP 的轮廓外
+ * 就透出方形灰底。资产本身是带 alpha 的 WebP，不动图片、不动 TSX，只在 .pet-root 作用域内
+ * 清掉背景（全站宠物图只有这里一处）；!important 稳压 utility class，平台以后再改写也不受影响。
+ * drop-shadow 走 alpha，不受影响。
+ */
+/*
+ * R8 第 3 步扩作用域：PetSheet 从「.pet-root 里的浮卡」改成「.pet-root 的兄弟节点（底部抽屉）」后，
+ * 五形态图鉴的缩略图落在 .pet-sheet 里；平台提交工具还会把新写的 <img> 自动改写成 Image 组件，
+ * 灰渐变底照样会铺回来 → 两个作用域一起清（全站宠物图只在这两处）。
+ */
+.pet-root img,
+.pet-sheet img {
+  background-image: none !important;
+  background-color: transparent !important;
+}
